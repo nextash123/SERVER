@@ -1,0 +1,12 @@
+[
+  {
+    "key": "VAXORA-VIP-2026",
+    "active": true,
+    "expiresAt": "2026-12-31T23:59:59Z"
+  },
+  {
+    "key": "VAXORA-TEST-001",
+    "active": true,
+    "expiresAt": null
+  }
+]

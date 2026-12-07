@@ -1,0 +1,51 @@
+const express = require("express");
+const fs = require("fs");
+const path = require("path");
+
+const app = express();
+app.use(express.json());
+
+const PORT = process.env.PORT || 3000;
+const KEYS_PATH = path.join(__dirname, "keys.json");
+
+function loadKeys() {
+  const raw = fs.readFileSync(KEYS_PATH, "utf8");
+  return JSON.parse(raw);
+}
+
+app.get("/", (req, res) => {
+  res.json({ status: "ok", service: "VAXORA Key Server" });
+});
+
+app.post("/verify", (req, res) => {
+  const incomingKey = String(req.body?.key || "").trim().toUpperCase();
+  if (!incomingKey) {
+    return res.status(400).json({ valid: false, message: "Key is required" });
+  }
+
+  const keys = loadKeys();
+  const found = keys.find(
+    (item) => String(item.key || "").trim().toUpperCase() === incomingKey
+  );
+
+  if (!found || !found.active) {
+    return res.status(401).json({ valid: false, message: "Invalid or disabled key" });
+  }
+
+  if (found.expiresAt) {
+    const exp = new Date(found.expiresAt);
+    if (!Number.isNaN(exp.getTime()) && Date.now() > exp.getTime()) {
+      return res.status(403).json({ valid: false, message: "Key expired" });
+    }
+  }
+
+  return res.json({
+    valid: true,
+    expiresAt: found.expiresAt || null,
+    message: "Activated successfully"
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`VAXORA server running on port ${PORT}`);
+});
